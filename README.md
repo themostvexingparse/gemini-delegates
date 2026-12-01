@@ -17,23 +17,6 @@ A [Claude Code](https://docs.claude.com/en/docs/claude-code) skill for the Antig
 
 ---
 
-## Why
-
-Claude is good at planning a change and reviewing it. Gemini agents are fast and cheap at doing well-scoped work.
-Combining them by hand gets messy fast: agents editing the same files, runs that hang on a permission prompt
-nobody sees, and "SUCCESS" reports for work that never happened.
-
-`gemini-delegates` gives Claude the tooling to run Gemini agents the way a careful tech lead would:
-
-- 🌳 **One worktree and one branch per agent.** Agents can't clobber each other's files, and `diff` always shows exactly what one agent changed.
-- 🔒 **Only Claude commits.** Delegates can't commit, push, merge or switch branches. Claude reviews, commits and lands each change.
-- 🕵️ **Nothing is taken on trust.** `validate` audits the run itself and fails on denied actions, empty answers, writes outside the worktree, broken board rules and failing tests, even when the agent reported `SUCCESS`.
-- ⏱️ **Runs don't hang.** Permissions are decided up front, each run has a hard timeout, and a watchdog kills any agent whose event stream goes silent.
-- 💬 **Agents can talk.** Message boards let agents coordinate (the implementer posts signatures, the test writer waits for them), with access lists and protocols enforced.
-- 🗣️ **Claude can join the conversation.** Ask for a debate or a joint review and Claude argues on the board with the agents while you watch.
-- 📺 **You can watch it all.** `agyconsole` is a live Textual dashboard showing every agent, every step, plans, diffs, final reports and board threads.
-- 🪶 **Claude's context stays lean.** Claude reads one-line statuses and verdicts by default, not thousands of Gemini steps.
-
 ## The console
 
 `agyconsole` only reads the state files `agyfleet` writes, so you can open, close and reopen it at any time without affecting the agents.
