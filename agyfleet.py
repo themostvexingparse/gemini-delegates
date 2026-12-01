@@ -7,7 +7,7 @@ with --output-format stream-json in a detached background process. All state liv
 ./.agy-fleet/ when not inside a git repo.
 
 Subcommands: spawn, status, log, wait, send, diff, validate, commit, land, kill, cleanup, path
-Run `python agyfleet.py <cmd> -h` for options.
+Run `python agyfleet.py <cmd> -h` (or `./agyfleet.sh <cmd> -h` on macOS/Linux) for options.
 """
 from __future__ import annotations
 
@@ -38,7 +38,8 @@ DEFAULT_DENY = ["command(git commit)", "command(git push)", "command(git checkou
                 "command(git branch)", "command(git stash)", "command(git clean)",
                 # the orchestrator's own tooling is off-limits to delegates
                 "command(agyfleet)", "command(agyfleet.py)", "command(python agyfleet.py)",
-                "command(py agyfleet.py)", "command(python3 agyfleet.py)", "command(agy)", "command(claude)"]
+                "command(py agyfleet.py)", "command(python3 agyfleet.py)", "command(agyfleet.sh)",
+                "command(sh agyfleet.sh)", "command(bash agyfleet.sh)", "command(agy)", "command(claude)"]
 WRITE_TOOLS = {"write_to_file", "write_file", "replace_file_content", "multi_replace_file_content",
                "sed_file", "notebook_edit", "edit_file", "delete_file", "move_file", "rename_file"}
 WRITE_RE = re.compile(r"write|edit|replace|sed|delete|remove|move|rename|create_file", re.I)
@@ -91,6 +92,8 @@ def pid_alive(pid: int | None) -> bool:
         return str(pid) in out
     try:
         os.kill(pid, 0)
+        return True
+    except PermissionError:      # exists, owned by someone else
         return True
     except OSError:
         return False
@@ -418,6 +421,8 @@ def cmd__run(fl: Fleet, a):
     kw = {}
     if IS_WIN:
         kw["creationflags"] = 0x08000000
+    else:
+        kw["start_new_session"] = True  # own process group, so the watchdog can kill agy's tree but not itself
     with open(d / f"run{n}.prompt.txt", "rb") as fin, open(d / f"run{n}.ndjson", "wb") as fout, \
             open(d / f"run{n}.err", "wb") as ferr:
         try:
@@ -929,12 +934,22 @@ def _kill_tree(pid):
         subprocess.run(["taskkill", "/T", "/F", "/PID", str(pid)], capture_output=True)
     else:
         try:
-            os.killpg(os.getpgid(pid), signal.SIGTERM)
+            pgid = os.getpgid(pid)
         except Exception:
+            pgid = None
+        if pgid is not None and pgid == os.getpgid(0):
+            pgid = None                  # never signal our own process group
+        def sig(s):
             try:
-                os.kill(pid, signal.SIGTERM)
+                os.killpg(pgid, s) if pgid else os.kill(pid, s)
             except Exception:
                 pass
+        sig(signal.SIGTERM)
+        for _ in range(50):              # up to 5 s for a clean exit, then SIGKILL
+            if not pid_alive(pid):
+                return
+            time.sleep(0.1)
+        sig(signal.SIGKILL)
 
 
 def cmd_kill(fl: Fleet, a):
@@ -1092,8 +1107,9 @@ def cmd_console(fl: Fleet, a):
     here = Path(__file__).resolve().parent
     if os.name == "nt":
         subprocess.Popen(["cmd", "/c", str(here / "agyconsole.bat"), str(fl.main_root)])
-    else:
-        subprocess.Popen([sys.executable, str(here / "agyconsole.py"), str(fl.main_root)])
+    else:  # a new terminal window (macOS Terminal/iTerm, a Linux terminal emulator, or a tmux window)
+        r = subprocess.run(["sh", str(here / "agyconsole.sh"), str(fl.main_root)])
+        sys.exit(r.returncode)
     print(f"agyconsole opened for {fl.main_root}")
 
 
