@@ -5,7 +5,9 @@
 **Let Claude Code run a team of Gemini agents, each in its own git worktree.**
 Claude plans the work, the Gemini agents write the code in parallel, and Claude checks every diff before any of it reaches your branch.
 
-A [Claude Code](https://docs.claude.com/en/docs/claude-code) skill for the Antigravity CLI (`agy`), with a live terminal console.
+A [Claude Code](https://docs.claude.com/en/docs/claude-code) skill for the Antigravity CLI (`agy`), with a live terminal console. Runs on Linux, macOS and Windows.
+
+[![CI](https://github.com/themostvexingparse/gemini-delegates/actions/workflows/ci.yml/badge.svg)](https://github.com/themostvexingparse/gemini-delegates/actions/workflows/ci.yml)
 
 <img src="docs/img/activity.svg" alt="agyconsole: five Gemini agents (running, stalled, denied, done) and the live step-by-step activity of one of them" width="100%">
 
@@ -56,7 +58,7 @@ Keys: <kbd>↑</kbd>/<kbd>↓</kbd> select an agent · <kbd>1</kbd>–<kbd>6</kb
 
 ```bash
 git clone https://github.com/themostvexingparse/gemini-delegates ~/.claude/skills/gemini-delegates
-pip install -r ~/.claude/skills/gemini-delegates/requirements.txt   # Textual, for the console
+pip install -r ~/.claude/skills/gemini-delegates/requirements.txt   # Textual, for the console (use pip3 / python3 -m pip if needed)
 ```
 
 Then, in Claude Code, inside any git repo:
@@ -136,7 +138,8 @@ fleet spawn ledger-tests --board refunds --task-file tests.md
 
 ## Command reference
 
-`fleet` stands for `python ~/.claude/skills/gemini-delegates/agyfleet.py`. Claude runs these for you, but you can run them yourself too.
+`fleet` stands for `sh ~/.claude/skills/gemini-delegates/agyfleet.sh` on macOS/Linux, or `python …gyfleet.py` on Windows.
+Claude runs these for you, but you can run them yourself too.
 
 | Command | What it does |
 |---|---|
@@ -160,14 +163,28 @@ Useful `spawn` options: `--copy .env` (copy untracked files into the worktree), 
 ```
 SKILL.md                 the playbook Claude follows (workflow, permissions, validation, recovery)
 agyfleet.py              the helper: spawn, monitor, steer, audit and land agents (stdlib only)
-agyconsole.py / .bat     the live Textual console
+agyfleet.sh              macOS/Linux launcher (finds a Python >= 3.10)
+agyconsole.py            the live Textual console
+agyconsole.sh / .bat     open the console in a new terminal window (macOS/Linux / Windows)
+tests/                   end-to-end smoke test with a stub agy (runs in CI on all three OSes)
 docs/make_screenshots.py renders the README screenshots from a sample fleet
 ```
 
 ## Compatibility
 
-Developed and tested on **Windows 11 with agy 1.5.14**. The code has POSIX paths for process handling and launching
-the console, but **macOS and Linux are untested**. Issues and PRs are welcome.
+| | Windows | macOS | Linux |
+|---|---|---|---|
+| Helper | `python agyfleet.py` | `sh agyfleet.sh` | `sh agyfleet.sh` |
+| Console window | new `cmd` window | Terminal.app or iTerm2 | your terminal emulator, or a tmux window |
+| `--test` / `--setup` shell | cmd.exe | /bin/sh | /bin/sh |
+
+The orchestration lifecycle (spawn, wait, validate, commit, land, cleanup, the stall watchdog, kill and the delegate
+guard) runs in CI on all three OSes against a stub `agy` ([`tests/smoke_test.py`](tests/smoke_test.py)).
+The notes about real `agy` behaviour in `SKILL.md` were verified with agy 1.5.14 on Windows. If `agy` behaves
+differently on your platform, please open an issue.
+
+Over SSH or in a container there is no window to open, so `agyconsole.sh` prints the command instead. Run it
+yourself, or use `sh agyconsole.sh --here`.
 
 ## FAQ
 
