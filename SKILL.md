@@ -3,7 +3,7 @@ name: gemini-delegates
 description: Orchestrate Gemini delegate agents through the Antigravity CLI (agy). Spawn them with IDs in isolated git worktrees, track progress cheaply, let them coordinate over message boards (including live debates with Claude), show the user everything live in agyconsole, then validate, commit and land their work.
 argument-hint: "[what to delegate, or: status | cleanup | console]"
 disable-model-invocation: true
-allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/agyfleet.py" *)
+allowed-tools: Bash(python "${CLAUDE_SKILL_DIR}/agyfleet.py" *), Bash(sh "${CLAUDE_SKILL_DIR}/agyfleet.sh" *)
 ---
 
 # Orchestrating Gemini delegate agents (agy)
@@ -16,14 +16,18 @@ User request for this invocation: $ARGUMENTS
 All operations go through the bundled helper. Do not hand-write `agy` command lines.
 **In this document `fleet <cmd>` is shorthand.** Always type the full, quoted form in the **Bash tool**,
 from inside the project repo (shell variables don't persist between calls, and an unquoted Windows path
-loses its backslashes):
+loses its backslashes). Pick the form for the platform in your environment info:
 
 ```
-python "${CLAUDE_SKILL_DIR}/agyfleet.py" <spawn|status|wait|log|send|board|diff|validate|commit|sync|land|kill|cleanup|path> [-h]
+# Windows
+python "${CLAUDE_SKILL_DIR}/agyfleet.py" <spawn|status|wait|log|send|board|diff|validate|commit|sync|land|kill|cleanup|path|console> [-h]
+# macOS / Linux (the launcher picks python3 or python, whichever is >= 3.10)
+sh "${CLAUDE_SKILL_DIR}/agyfleet.sh" <same subcommands> [-h]
 ```
 
-`--test` and `--setup` strings run through the OS default shell (cmd.exe on Windows), so use no
-bash-only syntax there. Pass long task or message text through `--task-file` / `--msg-file` (write it to a
+`--test` and `--setup` strings run through the OS default shell: cmd.exe on Windows, `/bin/sh` on macOS/Linux.
+Write them for that shell (on Windows: no bash-only syntax).
+Pass long task or message text through `--task-file` / `--msg-file` (write it to a
 temp file with the Write tool), not inline.
 
 State (metadata, stream logs, boards) lives in `<repo>/.git/agy-fleet/`. That is inside `.git`, so it never
@@ -198,10 +202,16 @@ it, a console for the user. Separate reports merged afterwards are not a debate.
 console. Never write a one-off console script.
 
 ```
-fleet console                     # = agyconsole.bat <main repo>, in its own window
-cmd //c "${CLAUDE_SKILL_DIR}/agyconsole.bat <repo>"   # the same, for any repo (Windows)
-python "${CLAUDE_SKILL_DIR}/agyconsole.py" <repo>     # macOS/Linux: run it in a terminal
+fleet console                                          # the main repo's console, in its own window (any OS)
+cmd //c "${CLAUDE_SKILL_DIR}/agyconsole.bat <repo>"    # Windows, any repo
+sh "${CLAUDE_SKILL_DIR}/agyconsole.sh" <repo>          # macOS/Linux, any repo
 ```
+
+On macOS it opens Terminal.app (or iTerm2 if that is the current terminal). On Linux it uses the first terminal it finds
+(`$AGYCONSOLE_TERMINAL`, `$TERMINAL`, x-terminal-emulator, gnome-terminal, konsole, kitty, alacritty, wezterm, foot,
+xfce4-terminal, xterm), or a tmux window when run inside tmux. With no display (SSH, containers) it can't open a window:
+it prints a command instead. Pass that command to the user, who runs it in their own terminal (or uses `sh agyconsole.sh --here`).
+Never run the console in the foreground of the Bash tool, because it's a full-screen TUI.
 
 `agyconsole.py` is read-only over `.git/agy-fleet`, so it's safe to open at any time. It needs Textual
 (`pip install textual`). It shows:
