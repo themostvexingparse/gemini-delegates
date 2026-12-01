@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  smoke:
+    name: ${{ matrix.os }} / Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -r requirements.txt
+      - name: Shell scripts (syntax)
+        if: runner.os != 'Windows'
+        run: sh -n agyfleet.sh && sh -n agyconsole.sh
+      - name: Shell scripts (shellcheck)
+        if: runner.os == 'Linux'
+        run: shellcheck agyfleet.sh agyconsole.sh
+      - name: Smoke test (stub agy)
+        run: python tests/smoke_test.py
+      - name: Console renders
+        run: python docs/make_screenshots.py
