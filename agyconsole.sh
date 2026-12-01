@@ -6,11 +6,11 @@
 # $TERMINAL, then the first installed of x-terminal-emulator, gnome-terminal, konsole, kitty, alacritty, wezterm,
 # foot, xfce4-terminal, xterm. Inside tmux it opens a tmux window instead. With no display it prints the command.
 set -eu
-HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+HERE=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 
 HERE_MODE=0
 if [ "${1:-}" = "--here" ]; then HERE_MODE=1; shift; fi
-REPO=$(CDPATH= cd -- "${1:-.}" && pwd)
+REPO=$(CDPATH='' cd -- "${1:-.}" && pwd)
 
 PY=""
 for py in ${AGYFLEET_PYTHON:-} python3 python; do

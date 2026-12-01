@@ -3,7 +3,7 @@
 #   ./agyfleet.sh <spawn|status|wait|log|send|board|diff|validate|commit|sync|land|kill|cleanup|path|console> [-h]
 # Set AGYFLEET_PYTHON to force a specific interpreter.
 set -eu
-HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+HERE=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 
 for py in ${AGYFLEET_PYTHON:-} python3 python python3.13 python3.12 python3.11 python3.10; do
     if command -v "$py" >/dev/null 2>&1 &&
